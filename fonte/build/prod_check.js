@@ -1131,13 +1131,14 @@ function inicio(){
   setSteps(0); state.data = null; const cs = state.modo === 'casal';
   view.innerHTML = `
   <section class="screen hero">
-    ${ORIGEM ? `<div class="chegou" role="note"><span aria-hidden="true">👋</span><span>${cs ? 'Um casal te mandou a retrospectiva deles? <b>Agora é a vez de vocês.</b>' : 'Te mandaram a retrospectiva de um grupo? <b>Agora é a vez do seu.</b> Descubra quem é o tagarela, o fantasma e o boca-suja.'}</span></div>` : ''}
+    ${ORIGEM ? `<div class="chegou" role="note"><span aria-hidden="true">👋</span><span>${cs ? 'Um casal te mandou a retrospectiva deles? <b>Agora é a vez de vocês, e é grátis.</b>' : 'Te mandaram a retrospectiva de um grupo? <b>Agora é a vez do seu, e o primeiro grupo é grátis.</b> Descubra quem é o tagarela, o fantasma e o boca-suja.'}</span></div>` : ''}
     <h1 class="h-home"><span class="eyebrow h-eye">${cs ? 'A retrospectiva do casal no WhatsApp' : 'A retrospectiva do seu grupo de WhatsApp'}<span class="sr-only">:</span></span> ${cs ? 'Vocês dois em 2026.' : 'Seu grupo em 2026.'} <em>Com troféu pra cada um.</em></h1>
     <div class="escolha" role="group" aria-label="O que você quer analisar?">
       <button type="button" class="esc esc-g" data-esc="grupo" aria-pressed="${!cs}"><span class="esc-ic" aria-hidden="true">${logoSVG('#1A0B2E', '#FFC23C')}</span><b>Grupos</b><span>amigos, família, trampo, condomínio</span></button>
       <button type="button" class="esc esc-c" data-esc="casal" aria-pressed="${cs}"><i class="novo">Novo</i><span class="esc-ic" aria-hidden="true"><svg viewBox="0 0 120 120" focusable="false">${icHeart('#FFF3EC', '#5E0B2B', 1, 0, 0, 7)}</svg></span><b>Casais</b><span>vocês dois em troféus</span></button>
     </div>
-    <button class="btn btn-main" id="comecar">Começar →</button>
+    <button class="btn btn-main" id="comecar">${cs ? 'Fazer nossa retrospectiva grátis →' : 'Fazer minha retrospectiva grátis →'}</button>
+    <p class="gratis-l">${cs ? '<b>Grátis do começo ao fim</b>, com o Quadro de troféus para compartilhar.' : '<b>O primeiro grupo é grátis</b>, do começo ao fim.'} Sem cadastro.</p>
     <div class="v2-prev" aria-label="Exemplo de resultado com conversa fictícia">
       <p class="v2-ex">Exemplo com conversa fictícia</p>
       <div class="v2-trofeu"><span class="v2-ic" aria-hidden="true">🗣️</span><div><small>${cs ? 'Tagarela do Casal' : 'O Tagarela'}</small><b>${cs ? 'Bruno' : 'Pedrão'}</b><span>${cs ? '5.625 mensagens · 54% da conversa' : '1.284 mensagens · 27% do grupo'}</span></div></div>
@@ -4272,12 +4273,12 @@ const linkDe = de => `retrozap.com.br/?de=${de}${state.modo === 'casal' ? '&m=ca
 function convite(tipo, x){
   const c = state.modo === 'casal';
   const levou = x?.empate ? 'levaram' : 'levou';
-  if (tipo === 'premio') return c ? `${x.winner.name} ${levou} "${x.n}" na nossa retrospectiva 💘😂 Façam a de vocês, sem as mensagens saírem do celular: ${linkDe('trofeu')}`
+  if (tipo === 'premio') return c ? `${x.winner.name} ${levou} "${x.n}" na nossa retrospectiva 💘😂 Façam a de vocês, é grátis e as mensagens não saem do celular: ${linkDe('trofeu')}`
     : `Saiu o resultado no nosso grupo: ${x.winner.name} ${levou} "${x.n}" 🏆😂 Descubra quem leva cada prêmio no SEU grupo, de graça e sem as mensagens saírem do celular: ${linkDe('trofeu')}`;
-  if (tipo === 'spoiler') return `👀 SPOILER! Fiz a retrospectiva do nosso grupo e esses são os ${x} troféus em disputa. Quem leva cada um? Mandem os palpites que daqui a pouco eu revelo! Faça a do seu grupo: ${linkDe('spoiler')}`;
-  if (tipo === 'video') return c ? `A nossa retrospectiva 💘 Façam a de vocês: ${linkDe('video')}` : `A retrospectiva do nosso grupo 🏆 Faça a do seu: ${linkDe('video')}`;
+  if (tipo === 'spoiler') return `👀 SPOILER! Fiz a retrospectiva do nosso grupo e esses são os ${x} troféus em disputa. Quem leva cada um? Mandem os palpites que daqui a pouco eu revelo! Faça a do seu grupo, é grátis: ${linkDe('spoiler')}`;
+  if (tipo === 'video') return c ? `A nossa retrospectiva 💘 Façam a de vocês, é grátis: ${linkDe('video')}` : `A retrospectiva do nosso grupo 🏆 Faça a do seu, é grátis: ${linkDe('video')}`;
   if (tipo === 'amigos') return `Fiz a retrospectiva do meu grupo no Retrozap! Faz a do seu: quem é o tagarela, quem é o fantasma, qual é a vibe do grupo. É grátis e rápido: ${linkDe('convite')}`;
-  return c ? `A nossa retrospectiva em números 💘 Façam a de vocês: ${linkDe('resumo')}` : `Esse é o resumo do nosso grupo 😂🏆 Descubra a história do SEU grupo no Retrozap. É grátis: ${linkDe('resumo')}`;
+  return c ? `A nossa retrospectiva em números 💘 Façam a de vocês, é grátis: ${linkDe('resumo')}` : `Esse é o resumo do nosso grupo 😂🏆 Descubra a história do SEU grupo no Retrozap. É grátis: ${linkDe('resumo')}`;
 }
 // Celular: abre a lista de apps com a imagem + o convite (escolhe WhatsApp, Instagram...).
 // Computador: copia a imagem e abre o WhatsApp com o convite escrito; é só escolher a conversa e colar.
