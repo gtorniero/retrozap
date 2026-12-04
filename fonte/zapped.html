@@ -2704,7 +2704,7 @@ function suspense(){
 function videoHTML(casal){
   if (!videoSuportado()) return '';
   return `<figure class="card-fim video-fim"><figcaption>🎬 Vídeo ${casal ? 'do casal' : 'do grupo'} <span class="small">· ${state.data ? Math.round(cenasVideo(state.data).T.fim + 2.6) : 30} segundos · ${state.compD ? 'foco em ' + ANO_MOMENTO : 'desde o início'}</span></figcaption>
-    <div class="vwrap"><canvas id="vlive" class="rimg" width="540" height="960" role="img" aria-label="Prévia do vídeo ${casal ? 'do casal' : 'do grupo'}: ${ANO_MOMENTO} em números${casal ? ' e um contra o outro' : ' e os destaques'}"></canvas><button type="button" class="vpausa" id="vpausa" aria-label="Pausar prévia">❚❚</button></div>
+    <div class="vwrap"><canvas id="vlive" class="rimg" width="540" height="960" role="img" aria-label="Prévia do vídeo ${casal ? 'do casal' : 'do grupo'}: ${casal ? 'os nomes, as mensagens do ano, o recibo do amor, os troféus, o boletim e o mapa astral' : ANO_MOMENTO + ' em números e os destaques'}"></canvas><button type="button" class="vpausa" id="vpausa" aria-label="Pausar prévia">❚❚</button></div>
     <p class="small" id="vmsg" role="status" style="margin:0">${premiumLocal() ? 'Um toque: o vídeo fica pronto em segundos e abre as opções do celular (salvar na galeria, WhatsApp, Instagram).' : 'A prévia é grátis. Para salvar e compartilhar o vídeo, é Premium.'}</p>
     <button type="button" class="btn btn-main" id="vger" style="width:100%">${premiumLocal() ? '📤 Salvar ou compartilhar' : '🔒 Salvar ou compartilhar'}</button></figure>`;
 }
@@ -4234,10 +4234,11 @@ function cenasVideo(d){
     .map(([e, t, k]) => ({e, t, a: pa[k] || 0, b: pb[k] || 0})).filter(x => x.a + x.b > 0) : [];
   // linha do tempo
   const T = {msg: casal ? 0 : 2.6}; T.cat = T.msg + 5;
-  if (casal){ T.duelo = T.cat + cats.length*3.2; T.fim = T.duelo + (duelo.length ? .6 + duelo.length*1.6 + 3.4 : 0); }
+  let v2 = null;
+  if (casal){ v2 = cenasCasal(d, cats); T.cat = v2.cenas[1].t1; T.fim = v2.total - 2.6; } // casal: vídeo v2 (frameVideoCasal)
   else { T.res = T.cat + (cats.length ? .6 + cats.length*1.1 + 3 : 0); T.as = T.res + (resto.length ? 1.6 + resto.length*1.3 : 0); T.rev = T.as + (as ? 2.6 : 0); T.fim = T.rev + (rev ? 2.8 : 0); }
   VID_DUR = Math.round((T.fim + 2.6)*10)/10;
-  return {casal, a, b, m0, anos, resto, rev, cats, duelo, as, T, num: [m0, ...resto], so26: !!state.compD, grupo: limpaTxt(state.grupo || nomePadrao()), q: quemMedia()};
+  return {casal, a, b, m0, anos, resto, rev, cats, duelo, as, T, v2, num: [m0, ...resto], so26: !!state.compD, grupo: limpaTxt(state.grupo || nomePadrao()), q: quemMedia()};
 }
 const d_pessoas = cz => state.data ? state.data.people.length : 0;
 // emoji centralizado de verdade: mede os pixels do desenho (o centro do texto erra com emoji em alguns celulares)
@@ -4259,6 +4260,7 @@ function emojiC(c, e, cx, cy, size){
 let FUNDO_V = null;
 function fundoVideo(){ if (!FUNDO_V || FUNDO_V.modo !== state.modo){ const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; fundo(cv.getContext('2d'), 1080, 1920, 1000); FUNDO_V = {modo: state.modo, cv}; } return FUNDO_V.cv; }
 function frameVideo(c, t, cz){
+  if (cz.v2) return frameVideoCasal(c, t, cz);
   const W = 1080, H = 1920, K = CV(), BR = '"Bricolage Grotesque", sans-serif', DM = '"DM Sans", sans-serif', T = cz.T;
   const cl = x => Math.max(0, Math.min(1, x)), ease = x => 1 - Math.pow(1 - cl(x), 3), ent = (t0, dur = .6) => ease((t - t0)/dur);
   c.drawImage(fundoVideo(), 0, 0, W, H); c.textAlign = 'center'; c.globalAlpha = 1;
@@ -4399,6 +4401,215 @@ function frameVideo(c, t, cz){
     c.fillStyle = K.ouro; c.font = `800 64px ${BR}`; c.fillText('retrozap.com.br', W/2, 1260);
   });
   c.fillStyle = K.txt; c.font = `700 30px ${DM}`; c.fillText(TAGLINE(), W/2, 1870);
+}
+/* ---------- vídeo do casal v2 (dez/2026): uma cena de cor cheia por ideia, letra grande, figurinhas em camadas
+   e os cards do casal (recibo do amor, boletim, mapa astral) em movimento. Sem rodapé. ---------- */
+const VC = {CREME:'#FFF3EC', PAPEL:'#FFFDF8', CLARO:'#FFD6E2', ROSA:'#FF4F8B', ROSA2:'#FF8FB1', CEREJA:'#CC1D59', VINHO:'#5E0B2B', OURO:'#FFC23C'};
+const semEmo = s => limpaTxt(String(s || '').replace(EMO_RX, ''));
+const LOGO_P = typeof Path2D !== 'undefined' ? [new Path2D('M30 14h60a8 8 0 0 1 8 8v26a38 38 0 0 1-76 0V22a8 8 0 0 1 8-8z'), new Path2D('M22 24H12v14a20 20 0 0 0 16 20M98 24h10v14a20 20 0 0 1-16 20')] : null;
+// símbolo da marca desenhado direto no canvas, em qualquer cor (x, y = canto de cima; s = tamanho)
+function logoC(c, x, y, s, f, d){
+  if (!LOGO_P) return; c.save(); c.translate(x, y); c.scale(s/120, s/120); c.fillStyle = f; c.fill(LOGO_P[0]); c.strokeStyle = f; c.lineWidth = 8; c.lineCap = 'round'; c.stroke(LOGO_P[1]);
+  c.fillRect(52, 84, 16, 14); c.beginPath(); c.roundRect(34, 98, 52, 14, 6); c.fill(); c.fillStyle = d; for (const cx of [43, 60, 77]){ c.beginPath(); c.arc(cx, 46, 7, 0, 7); c.fill(); } c.restore();
+}
+// a ordem e a duração das cenas, e os dados dos cards que entram no vídeo
+function cenasCasal(d, cats){
+  const P = parCasal(), L = linhasRecibo(P); let ga = 0, gb = 0; for (const r of L){ if (r.va > r.vb) ga++; else if (r.vb > r.va) gb++; }
+  const M = materiasCasal().M, ast = dadosAstral(), src = state.compD || state.data || d, fimP = src.end || (state.data || d).end;
+  const ini = state.compD ? new Date(ANO_MOMENTO, 0, 1) : (state.data || d).start, dias = Math.max(1, Math.round((fimP - ini)/864e5) + 1);
+  const S = [['abre', 2.8], ['msg', 4.6]];
+  if (L.length > 1) S.push(['recibo', 3.4 + L.length*.4]);
+  cats.forEach((x, i) => S.push(['trofeu', 2.3, i]));
+  if (M.length >= 2) S.push(['boletim', 2.8 + M.length*.4]);
+  S.push(['astral', 4], ['fim', 2.8]);
+  let t = 0; const cenas = S.map(([k, dur, i]) => { const o = {k, t0: t, t1: t + dur, dur, i}; t += dur; return o; });
+  return {P, L, ga, gb, M, ast, cenas, total: t, dias, tempo: tempoJuntos(state.data || d), periodo: state.compD ? `jan–${MESES[fimP.getMonth()].slice(0, 3)} ${ANO_MOMENTO}` : 'desde o início', papel: null};
+}
+// o papel do recibo, desenhado uma vez só (o vídeo só desliza a imagem pronta)
+function papelReciboV(V){
+  if (V.papel) return V.papel;
+  const {P, L, ga, gb} = V, w = 860, rh = 74, z = 22, y0 = z + 350, yF = y0 + L.length*rh, h = yF + 440;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
+  c.fillStyle = VC.PAPEL; c.beginPath(); c.moveTo(0, h); c.lineTo(0, z); for (let x = 0, k = 0; x < w; x += 34, k++) c.lineTo(x + 17, k % 2 ? z : 0); c.lineTo(w, z); c.lineTo(w, h); c.closePath(); c.fill();
+  c.textAlign = 'center'; logoC(c, w/2 - 40, z + 34, 80, VC.CEREJA, VC.PAPEL);
+  c.fillStyle = VC.VINHO; caber(c, 'RECIBO DO AMOR', w/2, z + 205, w - 90, 800, 74, BR2);
+  caber(c, `do WhatsApp de ${P.na} & ${P.nb} · ${V.periodo}`, w/2, z + 256, w - 90, 700, 32, MO2);
+  linhaTr(c, 40, w - 40, z + 292, VC.VINHO);
+  const Lx = 44, R1 = w - 236, R2 = w - 44; let y = y0;
+  c.fillStyle = VC.VINHO; c.textAlign = 'left'; c.font = `700 26px ${MO2}`; c.fillText('ITEM', Lx, y); c.textAlign = 'right'; caber(c, P.na.toUpperCase(), R1, y, 180, 700, 26, MO2); caber(c, P.nb.toUpperCase(), R2, y, 180, 700, 26, MO2);
+  const val = (v, x, ganha) => { const t = (ganha ? '♥ ' : '') + fmt(v); c.font = `${ganha ? 700 : 500} 34px ${MO2}`; const tw = Math.min(190, c.measureText(t).width);
+    if (ganha){ c.fillStyle = VC.CEREJA; c.beginPath(); c.roundRect(x - tw - 12, y - 32, tw + 24, 46, 10); c.fill(); c.fillStyle = VC.CREME; } else c.fillStyle = VC.VINHO;
+    c.textAlign = 'right'; c.fillText(t, x, y, 190); };
+  for (const r of L){ y += rh; c.textAlign = 'left'; c.fillStyle = VC.VINHO; caber(c, r.t, Lx, y, R1 - Lx - 220, 500, 34, MO2); val(r.va, R1, r.va > r.vb); val(r.vb, R2, r.vb > r.va); }
+  linhaTr(c, 40, w - 40, yF + 38, VC.VINHO); c.fillStyle = VC.VINHO;
+  c.font = `700 40px ${MO2}`; c.textAlign = 'left'; c.fillText('PLACAR', Lx, yF + 104); c.textAlign = 'right'; c.fillText(String(ga), R1, yF + 104); c.fillText(String(gb), R2, yF + 104);
+  c.font = `700 32px ${MO2}`; c.textAlign = 'left'; c.fillText('TOTAL', Lx, yF + 160); c.textAlign = 'right'; c.fillText(`${fmt((P.a.count || 0) + (P.b.count || 0))} msgs`, R2, yF + 160);
+  barrasC(c, w/2, yF + 196, 440, 70, VC.VINHO);
+  return (V.papel = cv);
+}
+function frameVideoCasal(c, t, cz){
+  const W = 1080, H = 1920, V = cz.v2, BR = BR2, DM = DM2, na = V.P.na, nb = V.P.nb, ANO = cz.so26 ? String(ANO_MOMENTO) : '';
+  const cl = x => Math.max(0, Math.min(1, x)), ease = x => 1 - Math.pow(1 - cl(x), 3);
+  const volta = x => { x = cl(x); const s = 1.9; return 1 + (s + 1)*Math.pow(x - 1, 3) + s*Math.pow(x - 1, 2); }; // passa um pouco do ponto e volta
+  const rnd = i => { const x = Math.sin(i*127.1 + 311.7)*43758.5453; return x - Math.floor(x); };
+  const pop = (u, t0, d = .45) => volta((u - t0)/d), bate = (u, t0, d = .4) => 2.3 - 1.3*volta((u - t0)/d), some = (u, t0, d = .3) => cl((u - t0)/d);
+  const fundoC = cor => { c.globalAlpha = 1; c.fillStyle = cor; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; };
+  const em = (x, y, sc, rot, f) => { if (sc <= 0) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); f(); c.restore(); };
+  const corP = (x, y, s) => { y -= s*.55; c.beginPath(); c.moveTo(x, y + s*.35); c.bezierCurveTo(x, y - s*.3, x - s, y - s*.3, x - s, y + s*.25); c.bezierCurveTo(x - s, y + s*.75, x, y + s*1.1, x, y + s*1.35); c.bezierCurveTo(x, y + s*1.1, x + s, y + s*.75, x + s, y + s*.25); c.bezierCurveTo(x + s, y - s*.3, x, y - s*.3, x, y + s*.35); };
+  const txt = (s, x, y, maxW, peso, tam, fam, cor, sombra, off = 10) => { if (sombra){ c.fillStyle = sombra; caber(c, s, x + off, y + off, maxW, peso, tam, fam); } c.fillStyle = cor; caber(c, s, x, y, maxW, peso, tam, fam); };
+  const tamCabe = (s, maxW, peso, tam, fam) => { let f = tam; c.font = `${peso} ${f}px ${fam}`; while (c.measureText(s).width > maxW && f > 40){ f -= 4; c.font = `${peso} ${f}px ${fam}`; } return f; };
+  const marca = (cor, furo) => { c.save(); c.globalAlpha = 1; c.font = `800 44px ${BR}`; const w = c.measureText('retrozap').width, x0 = W/2 - (60 + w)/2; logoC(c, x0, 104, 50, cor, furo); c.fillStyle = cor; c.textAlign = 'left'; c.fillText('retrozap', x0 + 60, 148); c.restore(); };
+  // figurinha: o ícone do site com contorno claro e sombra chapada
+  const fig = (e, cx, cy, size, rot = 0, sc = 1, borda = VC.PAPEL) => { if (sc <= 0) return; const im = icImg(e, true); if (!im){ em(cx, cy, sc, rot, () => emojiC(c, e, 0, 0, size*.8)); return; }
+    const k = ICONES[icKey(e)], solto = k.marca || k.medalha;
+    em(cx, cy, sc, rot, () => { if (!solto){ const b = size*1.13; c.fillStyle = 'rgba(94,11,43,.24)'; c.beginPath(); c.roundRect(-b/2 + size*.05, -b/2 + size*.08, b, b, b*.26); c.fill(); c.fillStyle = borda; c.beginPath(); c.roundRect(-b/2, -b/2, b, b, b*.26); c.fill(); }
+      c.drawImage(im, -size/2, -size/2, size, size); }); };
+  // carimbo vazado (boletim, ranking)
+  const carimbo = (linhas, cx, cy, w, h, cor, rot, sc, fundo) => em(cx, cy, sc, rot, () => { if (fundo){ c.fillStyle = fundo; c.beginPath(); c.roundRect(-w/2, -h/2, w, h, 30); c.fill(); }
+    c.strokeStyle = cor; c.lineWidth = 9; c.beginPath(); c.roundRect(-w/2, -h/2, w, h, 30); c.stroke(); c.lineWidth = 3; c.beginPath(); c.roundRect(-w/2 + 16, -h/2 + 16, w - 32, h - 32, 18); c.stroke();
+    c.fillStyle = cor; c.textAlign = 'center'; if (linhas.length === 1) caber(c, linhas[0], 0, h*.13, w - 80, 800, h*.44, BR); else { caber(c, linhas[0], 0, -h*.06, w - 80, 800, h*.34, BR); caber(c, linhas[1], 0, h*.27, w - 80, 700, h*.18, DM); } });
+
+  // 1. abertura: os nomes
+  const abre = u => {
+    fundoC(VC.CEREJA);
+    c.lineWidth = 10; c.strokeStyle = VC.ROSA; for (let k = 0; k < 6; k++){ const f = (u*.2 + k/6) % 1; c.globalAlpha = (1 - f)*.6; corP(W/2, 960, 90 + f*1150); c.stroke(); } c.globalAlpha = 1;
+    [['💬', 180, 440, 170, -.2], ['💌', 905, 420, 150, .18], ['🌙', 150, 1700, 150, .15], ['💘', 925, 1690, 170, -.14], ['🎙️', 950, 1000, 110, .22], ['🥰', 120, 990, 110, -.18]]
+      .forEach(([e, x, y, s, r], k) => fig(e, x + 14*Math.sin(u*1.3 + k), y + 18*Math.cos(u*1.1 + k*2), s, r + .06*Math.sin(u*1.7 + k), pop(u, .1 + k*.09)));
+    marca(VC.CREME, VC.CEREJA);
+    const e1 = ease((u - .25)/.55), e2 = ease((u - .5)/.55);
+    txt(na.toUpperCase(), W/2 - 1000*(1 - e1), 850, 800, 800, 240, BR, VC.CREME, VC.VINHO, 12);
+    em(W/2, 990, pop(u, .75), -.1, () => { c.fillStyle = VC.OURO; c.font = `800 150px ${BR}`; c.fillText('&', 0, 50); });
+    txt(nb.toUpperCase(), W/2 + 1000*(1 - e2), 1250, 800, 800, 240, BR, VC.CREME, VC.VINHO, 12);
+    if (u > 1.15) em(W/2, 1420, bate(u, 1.15), 0, () => { c.globalAlpha = some(u, 1.15, .15); seloC(c, ANO ? `O NOSSO ${ANO}` : 'A NOSSA HISTÓRIA', 0, 0, 700, 92, VC.CREME, VC.CEREJA, -.05); });
+    c.globalAlpha = some(u, 1.6, .4); c.fillStyle = VC.CREME; caber(c, `no WhatsApp · ${V.tempo} de conversa`, W/2, 1555, 900, 700, 44, DM); c.globalAlpha = 1;
+  };
+
+  // 2. mensagens do ano, posição no ranking e ano a ano
+  const FILAS = [0, 1, 2, 3, 4, 5].map(r => [0, 1, 2, 3, 4].map(k => 170 + Math.round(rnd(r*7 + k)*250)));
+  const msg = u => {
+    fundoC(VC.CREME); const m0 = cz.m0;
+    FILAS.forEach((ws, r) => { const per = ws.reduce((s, w) => s + w + 56, 0), dir = r % 2 ? -1 : 1, off = ((u*42*dir + r*173) % per + per) % per; let x = off - per, k = 0;
+      while (x < W){ const w = ws[k % ws.length]; if (x + w > 0){ c.fillStyle = (k + r) % 3 ? VC.CLARO : '#FFE4EB'; c.beginPath(); c.roundRect(x, 240 + r*262, w, 92, 46); c.fill(); } x += w + 56; k++; } });
+    marca(VC.VINHO, VC.CREME);
+    c.globalAlpha = some(u, .05); c.fillStyle = VC.VINHO; caber(c, ANO ? `EM ${ANO} VOCÊS TROCARAM` : 'VOCÊS JÁ TROCARAM', W/2, 420 + 30*(1 - ease(u/.4)), 900, 700, 42, DM); c.globalAlpha = 1;
+    const fim = fmt(m0.n), f = tamCabe(fim, 940, 800, 340, BR), n = fmt(Math.round(m0.n*ease(u/1.4)));
+    em(W/2, 730, .7 + .3*pop(u, 0, .5), 0, () => { c.font = `800 ${f}px ${BR}`; c.fillStyle = VC.ROSA2; c.fillText(n, 12, 12); c.fillStyle = VC.CEREJA; c.fillText(n, 0, 0); });
+    const e2 = ease((u - .5)/.5); c.globalAlpha = cl(e2*1.5); txt('MENSAGENS', W/2, 880 + 50*(1 - e2), 940, 800, 124, BR, VC.VINHO);
+    c.globalAlpha = some(u, .9, .4); c.fillStyle = VC.VINHO; caber(c, `no WhatsApp · ${fmt(Math.max(1, Math.round(m0.n/V.dias)))} por dia`, W/2, 950, 900, 700, 42, DM); c.globalAlpha = 1;
+    let py = 1000;
+    if (m0.vs && u > 1.6){ c.font = `800 40px ${DM}`; const tw = c.measureText(m0.vs).width + 64; em(W/2, py + 38, pop(u, 1.6), 0, () => { c.fillStyle = corTend(m0); c.beginPath(); c.roundRect(-tw/2, -38, tw, 76, 38); c.fill(); c.fillStyle = '#FFFFFF'; c.font = `800 40px ${DM}`; c.fillText(m0.vs, 0, 14); }); }
+    if (m0.vs) py += 96;
+    const rk = semEmo(m0.rank);
+    if (rk && u > 2.2){ c.globalAlpha = some(u, 2.2, .12); carimbo([rk.toUpperCase(), 'no ranking dos casais do Retrozap'], W/2, py + 110, 900, 190, VC.CEREJA, -.045, bate(u, 2.2), 'rgba(255,253,248,.82)'); c.globalAlpha = 1; fig('🥇', 118, py - 2, 112, -.2, pop(u, 2.45)); }
+    if (rk) py += 240;
+    const A = cz.anos;
+    if (A.length > 1){ const base = 1620, gh = Math.max(120, base - py - 120), mx = Math.max(1, ...A.map(x => x.n)), nA = A.length, gap = 16, bw = Math.min(nA <= 3 ? 220 : 130, (W - 180 - gap*(nA - 1))/nA), x0 = W/2 - (nA*bw + (nA - 1)*gap)/2;
+      c.globalAlpha = some(u, 2.7); c.fillStyle = VC.VINHO; c.font = `700 28px ${DM}`; c.fillText('MENSAGENS POR ANO', W/2, base - gh - 62);
+      A.forEach((x, i) => { const cres = volta((u - 2.8 - i*.09)/.6), h = Math.max(8, gh*x.n/mx)*Math.max(0, cres), bx = x0 + i*(bw + gap), at = x.y === ANO_MOMENTO;
+        c.fillStyle = at ? VC.CEREJA : VC.ROSA2; c.beginPath(); c.roundRect(bx, base - h, bw, h, 14); c.fill();
+        c.fillStyle = at ? VC.CEREJA : VC.VINHO; c.font = `800 ${Math.round(Math.min(30, bw*.3))}px ${DM}`; c.fillText(curto(x.n), bx + bw/2, base - h - 12);
+        c.fillStyle = VC.VINHO; c.font = `700 ${Math.round(Math.min(28, bw*.3))}px ${DM}`; c.fillText(String(x.y), bx + bw/2, base + 38); });
+      c.globalAlpha = 1; }
+  };
+
+  // 3. recibo do amor saindo da impressora
+  const recibo = (u, s) => {
+    fundoC(VC.ROSA);
+    for (let k = 0; k < 16; k++){ const x = 50 + rnd(k)*980, vel = 60 + rnd(k + 40)*80, y = H + 120 - ((u*vel + rnd(k + 80)*(H + 240)) % (H + 240)), sz = 22 + rnd(k + 9)*40; c.fillStyle = k % 3 ? '#FF7FA9' : VC.CEREJA; c.globalAlpha = k % 3 ? .8 : .4; corP(x + 18*Math.sin(u*1.2 + k), y, sz); c.fill(); } c.globalAlpha = 1;
+    marca(VC.CREME, VC.ROSA);
+    const pp = papelReciboV(V), SLOT = 1530, sai = s.dur - 2.5, N = V.L.length + 5, q = cl((u - .25)/sai)*N, p = Math.min(1, (Math.floor(q) + ease((q % 1)/.7))/N), px = (W - pp.width)/2, topo = SLOT - pp.height*p;
+    c.save(); c.beginPath(); c.rect(0, 0, W, SLOT); c.clip(); c.fillStyle = 'rgba(94,11,43,.2)'; c.fillRect(px + 16, topo + 30, pp.width, pp.height); c.drawImage(pp, px, topo); c.restore();
+    c.fillStyle = VC.CEREJA; c.fillRect(0, SLOT, W, H - SLOT); c.fillStyle = VC.VINHO; c.beginPath(); c.roundRect(60, SLOT - 18, W - 120, 36, 18); c.fill();
+    const pronto = u > .25 + sai; c.fillStyle = VC.CREME; c.font = `700 34px ${MO2}`; c.fillText(pronto ? 'recibo emitido ♥' : 'imprimindo' + '.'.repeat(1 + Math.floor(u*3) % 3), W/2, SLOT + 92);
+    const tS = .45 + sai;
+    fig('🧾', 935, topo + 60, 130, .2, pop(u, .5));
+    if (u > tS){ c.globalAlpha = some(u, tS, .12); em(W/2, SLOT - 105, bate(u, tS), 0, () => seloC(c, V.ga === V.gb ? 'Empate: dividem o jantar' : `Quem paga o jantar: ${V.ga > V.gb ? nb : na}`, 0, 0, 780, 64, VC.CEREJA, VC.CREME, -.05)); c.globalAlpha = 1; fig('🍕', 104, SLOT - 178, 112, -.16, pop(u, tS + .2)); }
+  };
+
+  // 4. um troféu por cena
+  const TEMA = [{bg: VC.VINHO, fg: VC.CREME, raio: '#721238', pill: VC.ROSA, pillT: VC.VINHO, conf: [VC.ROSA, VC.OURO, VC.CREME]}, {bg: VC.CREME, fg: VC.VINHO, raio: VC.CLARO, pill: VC.CEREJA, pillT: VC.CREME, conf: [VC.CEREJA, VC.ROSA, VC.OURO]}, {bg: VC.ROSA, fg: VC.VINHO, raio: '#FF6B9D', pill: VC.VINHO, pillT: VC.CREME, conf: [VC.CREME, VC.VINHO, VC.OURO]}];
+  const trofeu = (u, s) => {
+    const x = cz.cats[s.i], K = TEMA[s.i % 3], cx = W/2, cy = 700, nC = cz.cats.length;
+    fundoC(K.bg);
+    c.save(); c.translate(cx, cy); c.rotate(u*.22 + s.i); c.fillStyle = K.raio; for (let k = 0; k < 9; k++){ c.rotate(Math.PI*2/9); c.beginPath(); c.moveTo(0, 0); c.lineTo(1700, -190); c.lineTo(1700, 190); c.closePath(); c.fill(); } c.restore();
+    c.save(); c.globalAlpha = .1; c.fillStyle = K.fg; c.font = `800 1000px ${BR}`; c.textAlign = 'right'; c.fillText(String(s.i + 1), W + 40, 1820); c.restore();
+    marca(K.fg, K.bg);
+    for (let k = 0; k < 22; k++){ const tt = u - .32; if (tt <= 0) break; const a = rnd(k + s.i*31)*Math.PI*2, v = 480 + rnd(k + 60)*900, px = cx + Math.cos(a)*v*tt*(1 - .22*tt), py = cy + Math.sin(a)*v*tt*(1 - .22*tt) + 760*tt*tt; c.globalAlpha = cl(1.6 - tt)*.95; c.fillStyle = K.conf[k % 3]; corP(px, py, 16 + rnd(k + 5)*26); c.fill(); } c.globalAlpha = 1;
+    c.fillStyle = K.fg; c.globalAlpha = .85; c.font = `700 34px ${DM}`; espaco(c, 5); c.fillText(`TROFÉU ${s.i + 1} DE ${nC}${ANO ? ' · ' + ANO : ''}`, W/2, 330); espaco(c, 0); c.globalAlpha = 1;
+    fig(x.e, cx, cy + 10*Math.sin(u*3), 330, .05*Math.sin(u*2.4), pop(u, .08, .5));
+    const e1 = ease((u - .3)/.45); c.globalAlpha = cl(e1*1.6); txt(semEmo(x.t).toUpperCase(), W/2, 1050 + 70*(1 - e1), 960, 800, 92, BR, K.fg); c.globalAlpha = 1;
+    if (u > .6){ c.globalAlpha = some(u, .6, .12); em(W/2, 1230, bate(u, .6), 0, () => seloC(c, primeiro(x.nome), 0, 0, 760, 130, K.pill, K.pillT, -.04)); c.globalAlpha = 1; }
+    c.globalAlpha = some(u, 1, .35); c.fillStyle = K.fg; caber(c, semEmo(x.linha), W/2, 1420, 900, 700, 46, DM); c.globalAlpha = 1;
+  };
+
+  // 5. boletim do casal
+  const boletim = (u, s) => {
+    fundoC(VC.CLARO); const M = V.M;
+    c.strokeStyle = '#F7BFD0'; c.lineWidth = 2; c.beginPath(); for (let y = 40; y < H; y += 64){ c.moveTo(0, y); c.lineTo(W, y); } for (let x = 28; x < W; x += 64){ c.moveTo(x, 0); c.lineTo(x, H); } c.stroke();
+    marca(VC.VINHO, VC.CLARO);
+    fig('📚', 945, 175, 120, .2, pop(u, .25)); fig('💌', 135, 180, 105, -.2, pop(u, .35));
+    c.fillStyle = VC.CEREJA; c.font = `700 30px ${DM}`; espaco(c, 5); c.globalAlpha = some(u, .05); c.fillText(`ESCOLA DO AMOR · WHATSAPP${ANO ? ' · ' + ANO : ''}`, W/2, 300, 760); espaco(c, 0); c.globalAlpha = 1;
+    const e0 = ease(u/.5); c.globalAlpha = cl(e0*1.5); txt('Boletim do casal', W/2, 420 + 50*(1 - e0), 960, 800, 112, BR, VC.VINHO, VC.ROSA2, 8); c.globalAlpha = 1;
+    const tx = 60, tw = W - 120, rh = 140, ty = 480, th = 104 + M.length*rh + 16, C1 = tx + tw - 300, C2 = tx + tw - 110, eC = ease((u - .2)/.5);
+    c.globalAlpha = cl(eC*1.4); c.fillStyle = 'rgba(94,11,43,.16)'; c.beginPath(); c.roundRect(tx + 14, ty + 18 + 60*(1 - eC), tw, th, 44); c.fill(); c.fillStyle = VC.PAPEL; c.beginPath(); c.roundRect(tx, ty + 60*(1 - eC), tw, th, 44); c.fill();
+    let y = ty + 72; c.textAlign = 'left'; c.fillStyle = VC.VINHO; c.font = `700 28px ${DM}`; espaco(c, 3); c.fillText('MATÉRIA', tx + 44, y); espaco(c, 0);
+    c.textAlign = 'center'; caber(c, na.toUpperCase(), C1, y, 180, 700, 28, DM); caber(c, nb.toUpperCase(), C2, y, 180, 700, 28, DM); c.fillRect(tx + 40, y + 20, tw - 80, 5); c.globalAlpha = 1; y += 32;
+    M.forEach((m, i) => { const t0 = .6 + i*.4, e = ease((u - t0)/.4); if (e <= 0) return; const yy = y + i*rh, dx = 90*(1 - e);
+      c.globalAlpha = cl(e*1.5); if (i){ c.fillStyle = '#F4C3D1'; c.fillRect(tx + 40, yy, tw - 80, 3); }
+      c.textAlign = 'left'; c.fillStyle = VC.VINHO; caber(c, m.t, tx + 44 + dx, yy + 66, C1 - tx - 160, 700, 44, DM); c.globalAlpha *= .75; caber(c, `${fmt(m.va)} × ${fmt(m.vb)} ${m.u}`, tx + 44 + dx, yy + 110, C1 - tx - 140, 500, 30, DM); c.globalAlpha = 1;
+      [[m.na, C1, m.na >= m.nb], [m.nb, C2, m.nb >= m.na]].forEach(([v, cx, g]) => { em(cx, yy + 72, pop(u, t0 + .15, .4), 0, () => { c.textAlign = 'center'; c.font = `800 66px ${BR}`; c.fillStyle = g ? VC.CEREJA : VC.VINHO; c.fillText(umaCasa(v), 0, 24); });
+        const pr = cl((u - t0 - .35)/.3); if (g && pr > 0){ c.save(); c.translate(cx, yy + 72); c.rotate(-.12); c.strokeStyle = VC.CEREJA; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.ellipse(0, 0, 76, 52, 0, -2.4, -2.4 + Math.PI*2.1*pr); c.stroke(); c.restore(); } }); });
+    const tF = .6 + M.length*.4 + .35;
+    if (u > tF){ c.globalAlpha = some(u, tF, .12); carimbo([`APROVADOS PARA ${ANO_MOMENTO + 1}`], W/2, ty + th + 130, 820, 130, VC.CEREJA, -.04, bate(u, tF), 'rgba(255,253,248,.7)'); c.globalAlpha = 1; fig('🥇', 985, ty + th + 50, 110, .18, pop(u, tF + .2)); }
+  };
+
+  // 6. mapa astral
+  const astral = (u, s) => {
+    fundoC(VC.VINHO); const A = V.ast, cx = W/2, cy = 750, R = 290;
+    for (let k = 0; k < 70; k++){ const x = rnd(k*3)*W, y = rnd(k*3 + 1)*H, r = 2 + rnd(k*3 + 2)*3.5; c.globalAlpha = .25 + .75*Math.abs(Math.sin(u*1.8 + k)); c.fillStyle = k % 5 ? VC.CREME : VC.ROSA2; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    [[150, 520, 34], [930, 470, 26], [900, 1000, 30], [170, 980, 22], [860, 1560, 30], [200, 1600, 24]].forEach(([x, y, r], k) => { const sc = .6 + .4*Math.sin(u*2.6 + k*1.7); c.globalAlpha = .9; c.fillStyle = k % 2 ? VC.OURO : VC.CREME; c.beginPath(); for (let j = 0; j < 8; j++){ const a = j*Math.PI/4, rr = (j % 2 ? r*.28 : r)*sc; c.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } c.closePath(); c.fill(); }); c.globalAlpha = 1;
+    marca(VC.CREME, VC.VINHO);
+    c.globalAlpha = some(u, .05); c.fillStyle = VC.ROSA2; c.font = `700 32px ${DM}`; espaco(c, 7); c.fillText('MAPA ASTRAL DO WHATSAPP', W/2, 290, 940); espaco(c, 0);
+    txt(`${na} & ${nb}`, W/2, 390 + 40*(1 - ease(u/.5)), 940, 800, 92, BR, VC.CREME); c.globalAlpha = 1;
+    const eR = ease((u - .15)/.7), rot = u*.14 - Math.PI/2, pts = [0, 1, 2].map(k => [cx + R*.69*Math.cos(rot + k*Math.PI*2/3), cy + R*.69*Math.sin(rot + k*Math.PI*2/3)]), cores = [VC.OURO, VC.CREME, VC.ROSA];
+    c.save(); c.translate(cx, cy); c.scale(.6 + .4*eR, .6 + .4*eR); c.globalAlpha = cl(eR*1.4); c.rotate(u*.14);
+    c.strokeStyle = VC.ROSA2; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.lineWidth = 4; for (let k = 0; k < 12; k++){ const a = k*Math.PI/6; c.beginPath(); c.moveTo(Math.cos(a)*R, Math.sin(a)*R); c.lineTo(Math.cos(a)*R*1.08, Math.sin(a)*R*1.08); c.stroke(); }
+    c.strokeStyle = 'rgba(255,243,236,.32)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R*.69, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,243,236,.16)'; for (let k = 0; k < 4; k++){ const a = k*Math.PI/4; c.beginPath(); c.moveTo(-R*Math.cos(a), -R*Math.sin(a)); c.lineTo(R*Math.cos(a), R*Math.sin(a)); c.stroke(); } c.restore();
+    const itens = [['Sol em Tagarela', A.sol.w], [`Lua em ${semTipo() ? 'Mídia' : 'Áudio'}`, A.lua.w]]; if (A.f) itens.push([`Ascendente em “${semEmo(A.f.t) || A.f.t}”`, '']);
+    const pr = cl((u - .9)/1.1)*3; c.strokeStyle = VC.ROSA; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (let k = 0; k < 3; k++){ const f = cl(pr - k); if (f <= 0) break; const a = pts[k], b = pts[(k + 1) % 3]; c.lineTo(a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f); } c.stroke();
+    pts.forEach(([x, y], k) => em(x, y, pop(u, .6 + k*.35), 0, () => { c.fillStyle = cores[k]; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); }));
+    em(cx, cy, pop(u, .5)*(1 + .08*Math.sin(u*6)), 0, () => { c.fillStyle = VC.ROSA; corP(0, 0, 44); c.fill(); });
+    itens.forEach(([tit, quem], k) => { const t0 = .7 + k*.4, e = ease((u - t0)/.4); if (e <= 0) return; const y = 1170 + k*106; c.globalAlpha = cl(e*1.5);
+      c.fillStyle = cores[k]; c.beginPath(); c.arc(120 + 60*(1 - e), y - 16, 18, 0, 7); c.fill(); c.textAlign = 'left'; c.fillStyle = VC.CREME; caber(c, quem ? `${tit}: ${quem}` : tit, 164 + 60*(1 - e), y, 820, 800, 54, DM); c.textAlign = 'center'; c.globalAlpha = 1; });
+    const tS = .7 + itens.length*.4 + .3;
+    if (u > tS){ c.globalAlpha = some(u, tS, .12); em(W/2, 1170 + itens.length*106 + 80, bate(u, tS), 0, () => seloC(c, `${Math.round(A.sint*ease((u - tS)/.9))}% de sintonia`, 0, 0, 760, 92, VC.CREME, VC.VINHO, -.04)); c.globalAlpha = 1; }
+  };
+
+  // 7. fim
+  const fim = u => {
+    fundoC(VC.CREME);
+    c.lineWidth = 16; c.strokeStyle = VC.CLARO; for (let k = 0; k < 6; k++){ const f = (u*.2 + k/6) % 1; c.globalAlpha = 1 - f*.6; corP(W/2, 760, 120 + f*1200); c.stroke(); } c.globalAlpha = 1;
+    [['💘', 170, 400, 150, -.18], ['🧾', 910, 380, 140, .2], ['📚', 150, 1500, 130, .16], ['🌙', 925, 1520, 150, -.15]].forEach(([e, x, y, s, r], k) => fig(e, x + 12*Math.sin(u*1.3 + k), y + 16*Math.cos(u*1.1 + k*2), s, r + .06*Math.sin(u*1.7 + k), pop(u, .1 + k*.1)));
+    const p = pop(u, 0, .5)*(1 + .05*Math.sin(u*6)); em(W/2, 690, p, 0, () => logoC(c, -170, -170, 340, VC.CEREJA, VC.CREME));
+    const e1 = ease((u - .3)/.45); c.globalAlpha = cl(e1*1.5); txt('E vocês?', W/2, 1110 + 60*(1 - e1), 940, 800, 180, BR, VC.VINHO, VC.ROSA2, 10);
+    c.globalAlpha = some(u, .7, .4); c.fillStyle = VC.VINHO; caber(c, 'Façam a retrospectiva do casal', W/2, 1200, 900, 700, 46, DM); c.globalAlpha = 1;
+    if (u > .95){ c.globalAlpha = some(u, .95, .12); em(W/2, 1360, bate(u, .95), 0, () => seloC(c, 'retrozap.com.br', 0, 0, 800, 92, VC.CEREJA, VC.CREME, -.03)); c.globalAlpha = 1; }
+  };
+
+  const D = {abre, msg, recibo, trofeu, boletim, astral, fim};
+  // troca de cena: a cena nova abre por dentro de um coração, de um círculo ou de uma faixa
+  const corte = (k, x) => { const e = ease(x); c.beginPath();
+    if (k === 'msg' || k === 'fim' || k === 'boletim'){ corP(W/2, H/2, 60 + x*x*5400); }
+    else if (k === 'recibo'){ const xx = e*(W + 700); c.moveTo(-10, 0); c.lineTo(xx, 0); c.lineTo(xx - 700, H); c.lineTo(-10, H); c.closePath(); }
+    else c.arc(W/2, 700, e*1500, 0, 7);
+    c.clip(); };
+  let i = V.cenas.findIndex(s => t < s.t1); if (i < 0) i = V.cenas.length - 1;
+  const s = V.cenas[i], u = Math.max(0, t - s.t0), TR = .45;
+  c.save();
+  if (i > 0 && u < TR){ const p = V.cenas[i - 1]; c.save(); D[p.k](p.dur + u, p); c.restore(); c.save(); corte(s.k, u/TR); D[s.k](u, s); c.restore(); }
+  else { c.save(); D[s.k](u, s); c.restore(); }
+  c.restore(); c.globalAlpha = 1; c.textAlign = 'center';
 }
 // prévia do vídeo tocando na página (metade da resolução, pausa fora da tela e com pop-up aberto)
 function tocaPrevia(cv, d){
