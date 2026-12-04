@@ -11,7 +11,7 @@ FAQ_RETRO_2026 = [
  ('O WhatsApp tem retrospectiva?', 'Não. O WhatsApp não tem uma retrospectiva oficial nem mostra estatísticas do grupo. Dá para fazer uma com a conversa exportada: o Retrozap lê o arquivo no seu navegador e monta os números do ano, os prêmios e os cards.'),
  ('Como fazer a retrospectiva do WhatsApp?', 'Exporte a conversa do grupo sem mídia (toque no nome do grupo e em Exportar conversa), abra o retrozap.com.br e escolha o arquivo. Os números e os prêmios aparecem em menos de um minuto.'),
  ('Dá para fazer a retrospectiva de um casal?', 'Dá. No início do Retrozap, escolha Casais e use a conversa de vocês dois. A retrospectiva de casal faz parte do acesso ilimitado.'),
- ('Quanto custa?', 'A retrospectiva do primeiro grupo é grátis. Para fazer outros grupos e a retrospectiva de casal, o acesso ilimitado custa R$ 13,99, pago uma vez só, no Pix ou no cartão.'),
+ ('Quanto custa?', 'A retrospectiva do primeiro grupo é grátis. Para fazer quantos grupos quiser e a retrospectiva de casal, o acesso ilimitado tem preço normal de R$ 13,99. Na promoção de lançamento, de 1º a 31 de dezembro de 2026, custa R$ 8,99 no Pix ou no cartão, em pagamento único.'),
  ('As mensagens saem do celular?', 'Não. O arquivo é lido pelo seu próprio navegador. Mensagens, nomes e telefones não são enviados para nenhum servidor.'),
  ('Funciona no iPhone e no Android?', 'Sim. O site aceita o arquivo .zip ou .txt que o WhatsApp gera nos dois e também funciona no computador.'),
  ('Dá para refazer depois?', 'Dá. Exporte a conversa de novo no fim de dezembro e faça outra vez para pegar o ano inteiro.')]
@@ -321,7 +321,7 @@ COMO_FUNCIONA = ('como-funciona.html', 'Como funciona o Retrozap', 'Do arquivo e
 """ + CTA)
 
 FAQ = [
- (('O Retrozap é grátis?', 'A retrospectiva do primeiro grupo é grátis. Para fazer quantos grupos quiser e a retrospectiva de casal, o acesso ilimitado custa R$ 13,99 no Pix ou no cartão, pago uma única vez.') if COBRANCA_PUBLICA else ('O Retrozap é grátis?', 'Sim. Você pode fazer a retrospectiva de quantos grupos quiser, sem pagar nada.')),
+ (('O Retrozap é grátis?', 'A retrospectiva do primeiro grupo é grátis. Para fazer quantos grupos quiser e a retrospectiva de casal, o acesso ilimitado tem preço normal de R$ 13,99. Na promoção de lançamento, de 1º a 31 de dezembro de 2026, custa R$ 8,99 no Pix ou no cartão, em pagamento único.') if COBRANCA_PUBLICA else ('O Retrozap é grátis?', 'Sim. Você pode fazer a retrospectiva de quantos grupos quiser, sem pagar nada.')),
  ('Minhas mensagens são enviadas para algum servidor?', 'Não. A leitura do arquivo acontece no seu navegador. As mensagens, os nomes e os telefones não saem do seu celular ou computador.'),
  ('Funciona no iPhone e no Android?', 'Sim. O site aceita o .zip ou o .txt que o WhatsApp gera nos dois sistemas, e também funciona no computador.'),
  ('Preciso exportar com mídia?', 'Não. Exporte "Sem mídia": o arquivo fica pequeno e a análise é mais rápida. Com mídia, o site também consegue medir a duração dos áudios.'),
