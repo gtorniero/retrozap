@@ -3639,8 +3639,8 @@ function cenasCasal(d, cats){
   const P = parCasal(), M = materiasCasal().M, ast = dadosAstral();
   const S = [['abre', 3.2], ['msg', 5.8]];
   cats.forEach((x, i) => S.push(['trofeu', 3.1, i]));
-  if (M.length >= 2) S.push(['boletim', 3.8 + M.length*.55]);
-  S.push(['astral', 5.6], ['fim', 3.4]);
+  if (M.length >= 2) S.push(['boletim', 5.2 + M.length*.6]);
+  S.push(['astral', 7.4], ['fim', 3.4]);
   return {...linhaTempo(S), P, M, ast, trof: cats, dias: diasDoPeriodo(d), tempo: tempoJuntos(state.data || d)};
 }
 // grupo: a manchete do tagarela vira jornal, o fantasma vira cartaz e os outros troféus ganham uma cena cada
@@ -3773,7 +3773,7 @@ function frameVideo(c, t, cz){
     msg: u => msgCena(u, {bg: VC.CREME, fg: VC.VINHO, num: VC.CEREJA, sombra: VC.ROSA2, b1: VC.CLARO, b2: '#FFE4EB', barra: VC.ROSA2, selo: 'rgba(255,253,248,.82)'}),
     trofeu: (u, s) => trofeuCena(u, V.trof[s.i], TC[s.i % 3], s.i, rotTrofeu(s.i)),
     boletim: u => {
-      fundoC(VC.CLARO); const M = V.M, PASSO = .55;
+      fundoC(VC.CLARO); const M = V.M, PASSO = .6;
       c.strokeStyle = '#F7BFD0'; c.lineWidth = 2; c.beginPath(); for (let y = 40; y < H; y += 64){ c.moveTo(0, y); c.lineTo(W, y); } for (let x = 28; x < W; x += 64){ c.moveTo(x, 0); c.lineTo(x, H); } c.stroke();
       marca(VC.VINHO, VC.CLARO);
       fig('📚', 945, 175, 120, .2, pop(u, .25)); fig('💌', 135, 180, 105, -.2, pop(u, .35));
@@ -3803,7 +3803,7 @@ function frameVideo(c, t, cz){
       c.strokeStyle = VC.ROSA2; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.lineWidth = 4; for (let k = 0; k < 12; k++){ const a = k*Math.PI/6; c.beginPath(); c.moveTo(Math.cos(a)*R, Math.sin(a)*R); c.lineTo(Math.cos(a)*R*1.08, Math.sin(a)*R*1.08); c.stroke(); }
       c.strokeStyle = 'rgba(255,243,236,.32)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R*.69, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,243,236,.16)'; for (let k = 0; k < 4; k++){ const a = k*Math.PI/4; c.beginPath(); c.moveTo(-R*Math.cos(a), -R*Math.sin(a)); c.lineTo(R*Math.cos(a), R*Math.sin(a)); c.stroke(); } c.restore();
       const itens = [['Sol em Tagarela', A.sol.w], [`Lua em ${semTipo() ? 'Mídia' : 'Áudio'}`, A.lua.w]]; if (A.f) itens.push([`Ascendente em “${semEmo(A.f.t) || A.f.t}”`, '']);
-      const PASSO = .65, pr = cl((u - 1)/(PASSO*3))*3; c.strokeStyle = VC.ROSA; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      const PASSO = .8, pr = cl((u - 1)/(PASSO*3))*3; c.strokeStyle = VC.ROSA; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
       for (let k = 0; k < 3; k++){ const f = cl(pr - k); if (f <= 0) break; const a = pts[k], b = pts[(k + 1) % 3]; c.lineTo(a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f); } c.stroke();
       pts.forEach(([x, y], k) => em(x, y, pop(u, .8 + k*PASSO), 0, () => { c.fillStyle = cores[k]; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); }));
       em(cx, cy, pop(u, .5)*(1 + .08*Math.sin(u*6)), 0, () => { c.fillStyle = VC.ROSA; corP(0, 0, 44); c.fill(); });
