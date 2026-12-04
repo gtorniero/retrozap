@@ -26,10 +26,9 @@ async def main():
     await pg.screenshot(path=O+'/3-conhecendo-gratis.png',full_page=True)
     print('persos', await pg.eval_on_selector_all('.perso',"es=>es.map(e=>e.className+':'+e.querySelector('h3').textContent)"))
     print('classif', await pg.eval_on_selector('.persona','e=>e.textContent.slice(0,80)'))
-    await pg.click('#go'); await pg.wait_for_selector('.patro .pw-ctx'); print('paywall casal:', await pg.text_content('.patro .pw-ctx')); await pg.screenshot(path=O+'/3b-paywall-casal.png')
-    await pg.click('#pwX'); await pg.wait_for_timeout(200); print('fechar paywall fica no Ato I:', '/conhecendo' in pg.url)
-    await pg.click('#go'); await pg.wait_for_selector('#pwEm'); await pg.fill('#pwEm','teste@exemplo.com'); await pg.click('#pwPix'); await pg.click('#pwSeg')
-    await pg.wait_for_selector('#spNao'); await pg.click('#spNao'); await pg.click('#planoTeste [data-plano=gratis]'); await pg.wait_for_timeout(300); await pg.screenshot(path=O+'/4-categorias.png',full_page=True)
+    await pg.click('#go'); await pg.wait_for_timeout(500)
+    if await pg.query_selector('.patro .pw-ctx'): er.append('paywall do casal ainda aparece no Ato I')
+    await pg.wait_for_selector('#spNao'); await pg.click('#spNao'); await pg.wait_for_timeout(300); await pg.screenshot(path=O+'/4-categorias.png',full_page=True)
     print('spoiler foi direto ao 1º prêmio:', '/premios/' in pg.url)
     if '/premios/' not in pg.url: await pg.click('#go')
     await pg.wait_for_timeout(300); n=0; tit=[]
@@ -47,6 +46,13 @@ async def main():
     await pg.wait_for_selector('#concluir',timeout=8000); await pg.wait_for_timeout(1200)
     await pg.screenshot(path=O+'/7-fim-gratis.png',full_page=True)
     print('livre trancada?', await pg.query_selector('.livre.trancado') is not None, '| personagens trancados:', len(await pg.query_selector_all('.perso.trancado')))
+    tr=await pg.eval_on_selector_all('.card-fim.trancado figcaption',"es=>es.map(e=>e.textContent.split(' \u00b7')[0].trim())")
+    print('midias trancadas', tr)
+    if any('Quadro de troféus' in t for t in tr): er.append('Quadro de troféus trancado no casal grátis')
+    if not tr: er.append('nenhuma mídia trancada no casal grátis')
+    print('quadro livre:', await pg.text_content('#sv3'))
+    if await pg.query_selector('#sv6'):
+      await pg.eval_on_selector('#sv6','e=>e.click()'); await pg.wait_for_selector('.patro .pw-ctx'); print('paywall midia:', await pg.text_content('.patro .pw-ctx')); await pg.screenshot(path=O+'/7c-paywall-midia.png'); await pg.click('#pwX'); await pg.wait_for_timeout(200)
     import base64
     print('ordem', await pg.eval_on_selector_all('section.screen > *','es=>es.map(e=>(e.className||e.tagName).toString().slice(0,20))'))
     await pg.click('#vger'); await pg.wait_for_timeout(600); print('video paywall', await pg.query_selector('.patro') is not None)

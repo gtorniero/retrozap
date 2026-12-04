@@ -395,6 +395,7 @@ html.casal .pb-num{color:#fff}
 .livre.trancado{position:relative}
 .livre.trancado .lv-corpo{filter:blur(6px);user-select:none;pointer-events:none}
 .livre.trancado .destrava{top:62%}
+.rimg-tr{position:relative;overflow:hidden;border-radius:16px;width:100%;max-width:340px;margin:0 auto}.rimg-tr .rimg{filter:blur(14px) saturate(.8);transform:scale(1.04)}.rimg-cad{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;line-height:1;background:var(--creme,#fff6ee);border-radius:999px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .carr{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;gap:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline-offset:4px}
 .carr::-webkit-scrollbar{display:none}
 .carr-i{flex:0 0 86%;scroll-snap-align:center;display:flex;justify-content:center;padding:0 5px;box-sizing:border-box}
@@ -476,12 +477,6 @@ html.casal .btn-main,html.casal .tipo-conversa button[aria-pressed="true"]{color
 html.casal .chip-casal b{color:var(--manga)}
 html.casal .perso .chip{background:#fff;color:#9B1648}
 .pw-ctx{margin:0;padding:0 38px;font-size:14px;font-weight:700;color:var(--neblina)}
-.pw-prev{list-style:none;margin:0;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--acai-2);border-radius:16px;text-align:left}
-.pw-prev li{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:700;font-size:15px;color:var(--areia)}
-.pw-prev li .em{font-size:24px;line-height:1;flex:0 0 auto}.pw-prev li .em svg{width:30px;height:30px}
-.pw-prev li b{flex:1;min-width:0}
-.pw-borrao{flex:0 0 auto;width:64px;height:24px;border-radius:999px;background:var(--manga);opacity:.55;filter:blur(5px)}
-.pw-mais{margin:4px 0 0;font-size:14px;color:var(--neblina);text-align:center}
 .num-livre{display:flex;flex-direction:row;gap:14px;align-items:center}
 .num-mini{flex:0 0 36%;max-width:150px;min-width:0;aspect-ratio:9/16;border-radius:14px;background:var(--chiclete);box-shadow:0 10px 24px rgba(94,11,43,.18)}
 .num-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.num-tx h2{font-size:22px;margin:0;line-height:1.1}.num-tx .btn{width:100%;padding:12px 8px;font-size:16px;white-space:normal}
@@ -1474,7 +1469,7 @@ function tutorial(how){
   // começa depois de 2 s, para dar tempo de ver a primeira tela
   if (tocando) tm = setTimeout(() => { if (vivo() && tocando) ciclo(); }, 2000);
 }
-/* ---------- cobrança: 1º grupo grátis (casal sempre pago, cobrado ao ir para as categorias), depois R$ 13,99 (Pix ou cartão) libera ilimitado neste navegador ---------- */
+/* ---------- cobrança: 1º grupo grátis; casal grátis até o fim, com o Quadro de troféus grátis (04/12: o resto das imagens, o vídeo, personagens e categoria livre são Premium); depois R$ 13,99 (Pix ou cartão) libera ilimitado neste navegador ---------- */
 const TESTE_COBRANCA = /[?&]teste_cobranca=1/.test(location.search);
 // ?zerar=1: este navegador volta a ser visitante novo (apaga grupos feitos e código de acesso guardados aqui)
 if (/[?&]zerar=1/.test(location.search)) { try { localStorage.removeItem('rz_grupos'); localStorage.removeItem('rz_acesso'); } catch {} }
@@ -1488,7 +1483,7 @@ function idGrupo(){
   return (h >>> 0).toString(36);
 }
 async function precisaPagar(){
-  if (state.sample || lsGet('rz_acesso') || state.modo === 'casal') return false; // casal é cobrado depois do Ato I (story)
+  if (state.sample || lsGet('rz_acesso') || state.modo === 'casal') return false; // casal é grátis até o fim; cobra só as outras mídias (fimTela)
   let grupos = []; try { grupos = JSON.parse(lsGet('rz_grupos') || '[]'); } catch {}
   const id = idGrupo();
   if (grupos.includes(id)) return false;
@@ -1569,17 +1564,10 @@ function paywall(seguir, ctx){
   };
   m.innerHTML = `<div class="patro-box lemb pw" aria-live="polite"></div>`;
   const caixa = m.firstElementChild;
-  // casal: a prévia mostra os troféus que já foram calculados para os dois, sem dizer quem levou
-  const trofeus = ctx === 'casal' ? (state.awards || []).filter(a => !a.honra) : [], prev = trofeus.slice(0, 4);
-  const nomesCasal = ctx === 'casal' && state.data?.people?.length === 2 ? state.data.people.map(p => limpaTxt(p.name).split(' ')[0]).join(' & ') : '';
-  const topoCasal = prev.length ? `<p class="pw-ctx">💕 ${nomesCasal ? esc(nomesCasal) + ' · ' : ''}${fmt(state.data?.total || 0)} mensagens analisadas</p>
-      <h2 id="pwT" class="pw-tit">Os ${trofeus.length} troféus de vocês<br><em>já estão prontos.</em></h2>
-      <div class="pw-trofeus"><ul class="pw-prev">${prev.map(a => `<li><span class="em" aria-hidden="true">${a.e}</span><b>${esc(nomeCat(a.n))}</b><span class="pw-borrao" aria-hidden="true"></span></li>`).join('')}</ul>
-      <p class="sr-only">Quem levou cada troféu aparece depois de liberar.</p><p class="pw-mais">${trofeus.length > prev.length ? `+ ${trofeus.length - prev.length} ${trofeus.length - prev.length === 1 ? 'troféu' : 'troféus'}, o` : 'O'} placar "um contra o outro" e o vídeo de vocês</p></div>` : '';
   const inicio = () => {
     caixa.innerHTML = `<button type="button" class="pw-x" id="pwX" aria-label="Fechar">✕</button>
-      ${topoCasal || `<p class="pw-ctx">${{personagens: '🔒 Os outros personagens são Premium', video: '🔒 Baixar o vídeo é Premium', livre: '🔒 A categoria livre é Premium', destaques: '🔒 O resto da retrospectiva 2026 é Premium', casal: '💕 Agora vem a melhor parte: os troféus de vocês dois'}[ctx] || '🎁 Seu primeiro grupo foi por nossa conta'}</p>
-      <h2 id="pwT" class="pw-tit">Acesso ilimitado.<br><em>Pague 1x só.</em></h2>`}
+      <p class="pw-ctx">${{personagens: '🔒 Os outros personagens são Premium', video: '🔒 Baixar o vídeo é Premium', livre: '🔒 A categoria livre é Premium', destaques: '🔒 O resto da retrospectiva 2026 é Premium', casal: '💕 Levem todas as mídias de vocês dois'}[ctx] || '🎁 Seu primeiro grupo foi por nossa conta'}</p>
+      <h2 id="pwT" class="pw-tit">Acesso ilimitado.<br><em>Pague 1x só.</em></h2>
       <p class="pw-lanc" id="pwOferta" hidden></p>
       <div class="pw-preco"><b id="pwPreco">R$ ${PRECO_TXT}</b><span>no Pix ou no cartão · menos que o rateio da pizza 🍕</span></div>
       <p class="small pw-calma">Pagamento único. Sem assinatura. Nada sai do seu celular.</p>
@@ -1589,7 +1577,7 @@ function paywall(seguir, ctx){
         <li><span aria-hidden="true">🚫</span><div><b>Sem anúncios</b>Nada de intervalo comercial: só a cerimônia.</div></li>
         <li><span aria-hidden="true">🎬</span><div><b>Vídeo da retrospectiva</b>30 segundos com o ano em números, os troféus e os destaques, pronto para os stories.</div></li>
         <li><span aria-hidden="true">🔎</span><div><b>Categoria livre</b>Você escolhe a palavra e descobre quem mais falou ela.</div></li>
-        <li><span aria-hidden="true">💕</span><div><b>Retrozap Casais</b>A retrospectiva completa de vocês dois: troféus, um contra o outro e o vídeo.</div></li>
+        <li><span aria-hidden="true">💕</span><div><b>Todas as mídias do casal</b>Recibo do amor, boletim, horóscopo, placar, um contra o outro e o vídeo de vocês.</div></li>
         <li><span aria-hidden="true">🚀</span><div><b>Novidades Premium</b>O que entrar no Premium fica liberado para você, sem pagar de novo.</div></li>
         <li><span aria-hidden="true">🔥</span><div><b>Seus grupos nunca mais vão ser os mesmos</b>Prepare-se para agitar (muito) a conversa.</div></li>
       </ul>
@@ -1605,16 +1593,15 @@ function paywall(seguir, ctx){
       <p class="small" style="margin:0">Continua igual: suas mensagens não saem do seu celular. O Pix é processado pelo Mercado Pago e o cartão pelo Stripe.</p>`;
     const lista = caixa.querySelector('.pw-lista'), itens = [...lista.children];
     const principal = document.createElement('ul'); principal.className = 'pw-lista';
-    if (!topoCasal) principal.append(itens[{personagens:1,video:3,livre:4,casal:5}[offerContext] ?? 0]);
+    principal.append(itens[{personagens:1,video:3,livre:4,casal:5}[offerContext] ?? 0]);
     // o mesmo pagamento vale para os dois: no paywall do casal, grupos ilimitados; no do 2º grupo, os casais
     const junto = {casal: [0, 'E grupos ilimitados também', 'Amigos, família, trampo, condomínio: quantos quiser, no mesmo pagamento.'],
-                   second_group: [5, 'E o Retrozap Casais também', 'A retrospectiva completa de vocês dois, no mesmo pagamento.']}[offerContext];
+                   second_group: [5, 'E as mídias do casal também', 'Recibo do amor, boletim, horóscopo e o vídeo de vocês dois, no mesmo pagamento.']}[offerContext];
     if (junto){ const li = itens[junto[0]], d = li.querySelector('div'); d.innerHTML = `<b>${junto[1]}</b>${junto[2]}`; principal.append(li); }
-    if (!topoCasal) lista.before(principal);
+    lista.before(principal);
     const detalhes = document.createElement('details'); detalhes.className = 'pw-beneficios';
     detalhes.innerHTML = '<summary style="cursor:pointer;min-height:44px;padding:12px 0;font-weight:700">Veja tudo o que está incluído</summary>';
     detalhes.append(lista); caixa.querySelector('#pwCartaoBox').after(detalhes);
-    if (topoCasal) detalhes.before(principal); // casal: a prévia já explica; o e-mail e o Pix sobem para a primeira tela
     caixa.querySelector('#pwX').onclick = fecha;
     caixa.querySelector('#pwTenho').onclick = codigoTela;
     const em = caixa.querySelector('#pwEm'), err = caixa.querySelector('#pwErr'), bt = caixa.querySelector('#pwPix'); let precoPix = PRECO_TXT;
@@ -2328,7 +2315,6 @@ async function retomar(tela){
     await analisar();
     state.spoilerVisto = true; state.intervaloVisto = true;
     PILHA.length = 0; PILHA.push({f: inicio, k: 'inicio'});
-    if (state.modo === 'casal' && tela !== 'prologo' && !(await premiumLiberado())) return story(); // casal sem Premium volta ao Ato I
     const m = tela.match(/^premio(\d+)$/);
     if (m){ state.idx = Math.min(+m[1], state.awards.length - 1); return award(); }
     ({prologo: story, categorias: lineup, todas: () => revelarTodas(state.idx), resumo: suspense, fim: () => fimTela(true), final: personagensTela}[tela] || story)();
@@ -2439,9 +2425,9 @@ function story(){
     <p class="lead" style="text-align:center;font-size:20px"><b style="color:var(--areia)">${m === 'casal' ? 'Quem é mais romântico? Quem ri mais? Quem pede desculpas?' : 'Quem fala mais? Quem some? Quem manda áudio de 5 minutos?'}</b><br>Tudo isso vai ser revelado agora.</p>
     <button class="btn btn-main" id="go">Ver as categorias →</button>
   </section>`;
-  $('#go').onclick = async () => { if (m === 'casal'){ const g = $('#go'); g.disabled = true; const ok = await premiumLiberado(); g.disabled = false; if (!ok) return paywall(lineup, 'casal'); } lineup(); };
+  $('#go').onclick = () => lineup(); // casal também segue grátis até o fim (04/12)
   if ($('#numImg')){
-    // card grátis antes do paywall: quem não pagar ainda sai com algo para mostrar (e o link do site vai junto)
+    // card grátis no meio da cerimônia: já dá para mostrar algo (e o link do site vai junto)
     const desenha = () => { const el = $('#numImg'); if (el?.isConnected){ el.src = drawNumero(); el.alt = altNumero(); } };
     FILA_IMG.push(desenha); rodaFilaImg(); (state.compP || Promise.resolve()).then(() => { FILA_IMG.push(desenha); rodaFilaImg(); });
     $('#numSh').onclick = async () => { await prontoArte(); const url = drawNumero(), blob = paraBlob(url), nome = 'retrozap-numero-do-casal.png', texto = convite('resumo');
@@ -2778,8 +2764,10 @@ function fimTela(semFesta){
   pilha(() => fimTela(true), 'fim');
   setSteps(3);
   const d = state.data, casal = state.modo === 'casal' && d.people.length === 2, so26 = !!state.compD, livre = liberado();
-  const fig = (id, cap, per, alt, selo) => `<figure class="card-fim${selo ? ' esp' : ''}">${selo ? `<span class="selo-esp${/TOP BRASIL/.test(selo) ? ' br' : ''}">${selo}</span>` : ''}<figcaption>${cap} <span class="small">· ${per}</span></figcaption><img id="rimg${id}" class="rimg" alt="${esc(alt)}">
-    <button type="button" class="btn btn-main" id="sv${id}" style="width:100%">📤 Salvar ou compartilhar</button></figure>`;
+  // casal sem Premium (04/12): o Quadro de troféus é grátis; as outras imagens aparecem embaçadas, com cadeado
+  const tranca = id => casal && !livre && id !== 3;
+  const fig = (id, cap, per, alt, selo) => `<figure class="card-fim${selo ? ' esp' : ''}${tranca(id) ? ' trancado' : ''}">${selo ? `<span class="selo-esp${/TOP BRASIL/.test(selo) ? ' br' : ''}">${selo}</span>` : ''}<figcaption>${cap} <span class="small">· ${per}</span></figcaption>${tranca(id) ? `<div class="rimg-tr"><img id="rimg${id}" class="rimg" alt="" aria-hidden="true"><span class="rimg-cad" aria-hidden="true">🔒</span></div><p class="sr-only">Prévia embaçada. Liberada no acesso ilimitado.</p>` : `<img id="rimg${id}" class="rimg" alt="${esc(alt)}">`}
+    <button type="button" class="btn btn-main" id="sv${id}" style="width:100%">${tranca(id) ? '🔓 Liberar esta imagem' : '📤 Salvar ou compartilhar'}</button></figure>`;
   const persos = personagens(base(), campeao().by), ESP = 'Mídia especial';
   view.innerHTML = `<section class="screen wr" style="align-items:center;text-align:center">
     ${state.sample ? `<span class="sample">${state.modo === 'casal' ? 'Casal de exemplo' : 'Grupo de exemplo'}</span>` : ''}
@@ -2858,6 +2846,7 @@ function fimTela(semFesta){
     rodaFilaImg(); }
   // celular: abre direto as opções (galeria, WhatsApp...); computador: abre a imagem grande com baixar e copiar
   const liga = (id, fz, nome, alt) => { if (!$('#sv' + id)) return;
+    if (tranca(id)){ $('#sv' + id).onclick = () => destrava('casal')(); return; }
     $('#sv' + id).onclick = async () => { const blob = paraBlob(fz()), f = new File([blob], nome, {type: 'image/png'});
       let pode = false; try { pode = !!navigator.canShare?.({files: [f]}); } catch {}
       if (pode){ const r = await compartilhaArquivo(blob, nome, convite('resumo')); if (r === 'ok') oferecerLink(convite('resumo')); return r; }

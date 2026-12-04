@@ -1081,7 +1081,8 @@ const MARCOS = [
   ['23\u201324/10', 'Cart\xE3o, Apple Pay e Google Pay pelo Stripe (R$ 6,99), al\xE9m do Pix'],
   ['31/10', 'Novo pre\xE7o: R$ 6,99 no Pix e R$ 8,99 no cart\xE3o; casal passa a ser Premium (cobrado ao ir para as categorias)'],
   ['01/11', 'Pre\xE7o \xFAnico: R$ 8,99 no Pix ou no cart\xE3o; Pix passa para a conta PJ da Beyond the Work'],
-  ['14/11', 'Pre\xE7o \xFAnico: R$ 13,99 no Pix ou no cart\xE3o']];
+  ['14/11', 'Pre\xE7o \xFAnico: R$ 13,99 no Pix ou no cart\xE3o'],
+  ['04/12', 'Casal gr\xE1tis at\xE9 o fim com o Quadro de trof\xE9us; as outras imagens, o v\xEDdeo, personagens e categoria livre s\xE3o Premium']];
 let NEG = null, DADOS = null;
 const num = v => Number(String(v ?? '').replace(',', '.')) || 0;
 const meses = desde => { const a = new Date(desde + 'T12:00:00'), b = new Date(); return isNaN(a) || a > b ? (isNaN(a) ? 1 : 0) : (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; };
@@ -1120,11 +1121,11 @@ function calcNegocio(){
     '<div class="card" style="margin-top:12px"><b>Linha do tempo</b>' + tabela([['Quando'], ['O que entrou']], MARCOS.map(([q, t]) => ['<span style="white-space:nowrap">' + q + '</span>', t])) + '</div></section>';
   // plano de neg\xF3cio
   const meta = Math.max(0, Math.ceil((-Math.min(0, k.saldo) + 3 * k.custoMes) / k.liq));
-  const P = [['Resumo', 'O Retrozap transforma o export de um grupo de WhatsApp numa retrospectiva estilo Wrapped (personagens, pr\xEAmios, ranking, cards e v\xEDdeo), lida 100% no navegador. 1\xBA grupo gr\xE1tis; casais e demais grupos no Premium: R$ 13,99 no Pix ou no cart\xE3o (Apple Pay e Google Pay), pagamento \xFAnico.'],
+  const P = [['Resumo', 'O Retrozap transforma o export de um grupo de WhatsApp numa retrospectiva estilo Wrapped (personagens, pr\xEAmios, ranking, cards e v\xEDdeo), lida 100% no navegador. 1\xBA grupo e casal gr\xE1tis (casal com o Quadro de trof\xE9us); demais grupos e as outras m\xEDdias do casal no Premium: R$ 13,99 no Pix ou no cart\xE3o (Apple Pay e Google Pay), pagamento \xFAnico.'],
     ['Oportunidade', 'O Brasil tem mais de 140 milh\xF5es de pessoas no WhatsApp e a vida social acontece nos grupos. Retrospectivas viralizam no fim do ano (Spotify Wrapped) e n\xE3o existe uma para grupos de WhatsApp, em portugu\xEAs e com privacidade.'],
     ['P\xFAblico', 'Grupos de amigos (18\u201335 anos), fam\xEDlias, trabalho e comunidades. Casais como segundo produto: presente e datas comemorativas.'],
     ['Diferencial', 'Nenhuma mensagem sai do celular; humor brasileiro; cards e v\xEDdeo prontos para stories. Cada grupo tem v\xE1rios membros que veem o resultado, ent\xE3o um uso puxa outros.'],
-    ['Receita', 'Premium por pagamento \xFAnico: R$ 13,99 no Pix ou no cart\xE3o (Stripe); casal cobrado depois do Ato I \xB7 AdSense para quem n\xE3o \xE9 Premium \xB7 parceria Party Games (7% das vendas, desligada) \xB7 pr\xF3ximas: pacote Casais no Dia dos Namorados (12/06) e pre\xE7o por temporada.'],
+    ['Receita', 'Premium por pagamento \xFAnico: R$ 13,99 no Pix ou no cart\xE3o (Stripe); casal gr\xE1tis at\xE9 o fim; cobra as outras imagens e o v\xEDdeo (04/12) \xB7 AdSense para quem n\xE3o \xE9 Premium \xB7 parceria Party Games (7% das vendas, desligada) \xB7 pr\xF3ximas: pacote Casais no Dia dos Namorados (12/06) e pre\xE7o por temporada.'],
     ['Aquisi\xE7\xE3o', 'Cards e v\xEDdeo compartilhados levam o endere\xE7o do site \xB7 Reels e TikTok com exemplos \xB7 SEO (blog, \u201CWhatsApp Wrapped\u201D) \xB7 datas: dezembro/janeiro (retrospectiva), Dia dos Namorados, anivers\xE1rios de grupo.'],
     ['Metas', 'Empatar: ' + fmt(k.equilibrio) + ' vendas/m\xEAs. Temporada dez\u2013jan: ' + fmt(meta) + ' vendas pagam todo o investimento e 3 meses de custo fixo. Acompanhar: grupos/dia, Pix gerado \u2192 pago, vendas por grupo.'],
     ['Riscos', 'WhatsApp mudar o formato do export \xB7 venda concentrada no fim do ano \xB7 pagamento \xFAnico (pouca recorr\xEAncia) \xB7 c\xF3pia da ideia \xB7 custo fixo alto para a receita atual (a assinatura do Claude \xE9 o maior custo: d\xE1 para baixar o plano fora da temporada).'],
