@@ -53,6 +53,11 @@ async def main():
     print('quadro livre:', await pg.text_content('#sv3'))
     if await pg.query_selector('#sv6'):
       await pg.eval_on_selector('#sv6','e=>e.click()'); await pg.wait_for_selector('.patro .pw-ctx'); print('paywall midia:', await pg.text_content('.patro .pw-ctx')); await pg.screenshot(path=O+'/7c-paywall-midia.png'); await pg.click('#pwX'); await pg.wait_for_timeout(200)
+      # tocar na imagem embaçada (ou no cadeado) também abre a compra
+      for alvo in ['#rimg6', '.card-fim.trancado .rimg-cad']:
+        await pg.eval_on_selector(alvo,'e=>e.click()'); await pg.wait_for_timeout(500)
+        if await pg.query_selector('.patro .pw-ctx'): await pg.click('#pwX'); await pg.wait_for_timeout(200)
+        else: er.append('toque em '+alvo+' não abriu a compra')
     import base64
     print('ordem', await pg.eval_on_selector_all('section.screen > *','es=>es.map(e=>(e.className||e.tagName).toString().slice(0,20))'))
     await pg.click('#vger'); await pg.wait_for_timeout(600); print('video paywall', await pg.query_selector('.patro') is not None)

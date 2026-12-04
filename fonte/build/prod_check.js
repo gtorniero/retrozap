@@ -2221,7 +2221,7 @@ function fimTela(semFesta){
     rodaFilaImg(); }
   // celular: abre direto as opções (galeria, WhatsApp...); computador: abre a imagem grande com baixar e copiar
   const liga = (id, fz, nome, alt) => { if (!$('#sv' + id)) return;
-    if (tranca(id)){ $('#sv' + id).onclick = () => destrava('casal')(); return; }
+    if (tranca(id)){ const abre = () => destrava('casal')(); $('#sv' + id).onclick = abre; const tr = $('#rimg' + id)?.closest('.rimg-tr'); if (tr) tr.onclick = abre; return; } // imagem embaçada e cadeado também abrem a compra
     $('#sv' + id).onclick = async () => { const blob = paraBlob(fz()), f = new File([blob], nome, {type: 'image/png'});
       let pode = false; try { pode = !!navigator.canShare?.({files: [f]}); } catch {}
       if (pode){ const r = await compartilhaArquivo(blob, nome, convite('resumo')); if (r === 'ok') oferecerLink(convite('resumo')); return r; }

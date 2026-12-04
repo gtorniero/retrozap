@@ -396,7 +396,7 @@ html.casal .pb-num{color:#fff}
 .livre.trancado{position:relative}
 .livre.trancado .lv-corpo{filter:blur(6px);user-select:none;pointer-events:none}
 .livre.trancado .destrava{top:62%}
-.rimg-tr{position:relative;overflow:hidden;border-radius:16px;width:100%;max-width:340px;margin:0 auto}.rimg-tr .rimg{filter:blur(14px) saturate(.8);transform:scale(1.04)}.rimg-cad{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;line-height:1;background:var(--creme,#fff6ee);border-radius:999px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.rimg-tr{position:relative;overflow:hidden;cursor:pointer;border-radius:16px;width:100%;max-width:340px;margin:0 auto}.rimg-tr .rimg{filter:blur(14px) saturate(.8);transform:scale(1.04)}.rimg-cad{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;line-height:1;background:var(--creme,#fff6ee);border-radius:999px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .carr{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;gap:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline-offset:4px}
 .carr::-webkit-scrollbar{display:none}
 .carr-i{flex:0 0 86%;scroll-snap-align:center;display:flex;justify-content:center;padding:0 5px;box-sizing:border-box}
@@ -2848,7 +2848,7 @@ function fimTela(semFesta){
     rodaFilaImg(); }
   // celular: abre direto as opções (galeria, WhatsApp...); computador: abre a imagem grande com baixar e copiar
   const liga = (id, fz, nome, alt) => { if (!$('#sv' + id)) return;
-    if (tranca(id)){ $('#sv' + id).onclick = () => destrava('casal')(); return; }
+    if (tranca(id)){ const abre = () => destrava('casal')(); $('#sv' + id).onclick = abre; const tr = $('#rimg' + id)?.closest('.rimg-tr'); if (tr) tr.onclick = abre; return; } // imagem embaçada e cadeado também abrem a compra
     $('#sv' + id).onclick = async () => { const blob = paraBlob(fz()), f = new File([blob], nome, {type: 'image/png'});
       let pode = false; try { pode = !!navigator.canShare?.({files: [f]}); } catch {}
       if (pode){ const r = await compartilhaArquivo(blob, nome, convite('resumo')); if (r === 'ok') oferecerLink(convite('resumo')); return r; }
