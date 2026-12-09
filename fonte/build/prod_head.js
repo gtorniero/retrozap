@@ -24,7 +24,7 @@ function evento(nome, params = {}){
   if (['trofeu','spoiler','resumo','video','convite'].includes(params.origem)) p.origem = params.origem;
   // funil do onboarding (ob2_*): só valores de uma lista fechada, nunca texto livre
   if (['iphone','android'].includes(params.aparelho)) p.aparelho = params.aparelho;
-  if (['ok','pouca_conversa','formato_invalido','zip_sem_conversa','nao_abriu','erro_leitura'].includes(params.resultado)) p.resultado = params.resultado;
+  if (['ok','pouca_conversa','formato_invalido','zip_sem_conversa','nao_abriu','erro_leitura','com_midia'].includes(params.resultado)) p.resultado = params.resultado;
   if (['inicio','ja_tenho','caixa','sem_exportar','problema','nao_achei','arquivo_errado'].includes(params.de)) p.de = params.de;
   if (['sem_exportar','nao_achei'].includes(params.qual)) p.qual = params.qual;
   if (Number.isInteger(params.passo) && params.passo > 0 && params.passo < 10) p.passo = params.passo;

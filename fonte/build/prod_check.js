@@ -68,7 +68,7 @@ function evento(nome, params = {}){
   if (['trofeu','spoiler','resumo','video','convite'].includes(params.origem)) p.origem = params.origem;
   // funil do onboarding (ob2_*): só valores de uma lista fechada, nunca texto livre
   if (['iphone','android'].includes(params.aparelho)) p.aparelho = params.aparelho;
-  if (['ok','pouca_conversa','formato_invalido','zip_sem_conversa','nao_abriu','erro_leitura'].includes(params.resultado)) p.resultado = params.resultado;
+  if (['ok','pouca_conversa','formato_invalido','zip_sem_conversa','nao_abriu','erro_leitura','com_midia'].includes(params.resultado)) p.resultado = params.resultado;
   if (['inicio','ja_tenho','caixa','sem_exportar','problema','nao_achei','arquivo_errado'].includes(params.de)) p.de = params.de;
   if (['sem_exportar','nao_achei'].includes(params.qual)) p.qual = params.qual;
   if (Number.isInteger(params.passo) && params.passo > 0 && params.passo < 10) p.passo = params.passo;
@@ -1325,8 +1325,9 @@ function v2ArquivoErrado(nomeEscolhido, tipo){
   const ip = state.how === 'iphone', h = view.querySelector('h1'); if (!h) return;
   view.querySelector('#v2Errado')?.remove();
   const nome = esc(cortaNome(limpaTxt(String(nomeEscolhido || '').split('/').pop()), 60) || 'esse arquivo');
-  const tit = tipo === 'nao_abriu' ? 'Não deu para abrir esse arquivo' : 'Esse não é o arquivo da conversa';
-  const tx = tipo === 'nao_abriu' ? `O celular não deixou o site abrir <b>${nome}</b>. Escolha de novo, de preferência o arquivo salvo em Downloads. O certo tem este nome e é de hoje:`
+  const tit = tipo === 'com_midia' ? 'Esse arquivo veio com as fotos e os vídeos' : tipo === 'nao_abriu' ? 'Não deu para abrir esse arquivo' : 'Esse não é o arquivo da conversa';
+  const tx = tipo === 'com_midia' ? `<b>${nome}</b> foi exportado <b>com mídia</b> e ficou pesado demais para abrir no celular. No WhatsApp, exporte de novo e, quando ele perguntar, toque em <b>Sem mídia</b>. O arquivo fica pequeno e abre na hora. O certo tem este nome:`
+    : tipo === 'nao_abriu' ? `O celular não deixou o site abrir <b>${nome}</b>. Escolha de novo, de preferência o arquivo salvo em Downloads. O certo tem este nome e é de hoje:`
     : tipo === 'zip_sem_conversa' ? `Você escolheu <b>${nome}</b>, que não tem as mensagens dentro. O certo tem este nome e é de hoje:`
     : `Você escolheu <b>${nome}</b>, que não é o arquivo que o WhatsApp gera em Exportar conversa. O certo tem este nome e é de hoje:`;
   h.insertAdjacentHTML('afterend', `<div class="v2-errado" id="v2Errado" role="alert" aria-labelledby="v2ErT">
@@ -1417,11 +1418,66 @@ function nomeDaConversa(text){
   const rx = /(?:mudou o nome(?: do grupo)?(?: de [“"][^”"]*[”"])? para|mudou o assunto(?: de [“"][^”"]*[”"])? para|criou (?:o )?grupo|changed the (?:group name|subject)(?: from [“"][^”"]*[”"])? to|created group) [“"]([^”"\n]{1,40})[”"]/gi;
   let m, ult = ''; while ((m = rx.exec(text))) ult = limpaTxt(m[1]); return ult;
 }
+/* Conversa exportada COM mídia (fotos e vídeos) vira um .zip de centenas de MB ou GB. Abrir o arquivo
+   inteiro na memória derruba a aba no celular (tela preta e recarrega). Aqui o .zip é lido aos pedaços:
+   só o índice do fim do arquivo e a conversa (.txt); as fotos e os vídeos nunca são carregados. */
+const ZIP_GRANDE = 25*1024*1024;
+async function lerZipLeve(f){
+  const fatia = async (a, b) => new Uint8Array(await f.slice(a, b).arrayBuffer());
+  const u16 = (b, i) => b[i] | (b[i+1] << 8), u32 = (b, i) => (b[i] | (b[i+1] << 8) | (b[i+2] << 16) | (b[i+3] << 24)) >>> 0, u64 = (b, i) => u32(b, i) + u32(b, i + 4)*4294967296;
+  const fimT = Math.min(f.size, 65557 + 20), fim = await fatia(f.size - fimT, f.size);
+  let e = -1; for (let i = fim.length - 22; i >= 0; i--) if (u32(fim, i) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error('zip sem índice');
+  let n = u16(fim, e + 10), cdTam = u32(fim, e + 12), cdIni = u32(fim, e + 16);
+  if (n === 0xFFFF || cdTam === 0xFFFFFFFF || cdIni === 0xFFFFFFFF){ // zip64 (mais de 4 GB ou 65 mil arquivos)
+    const l = e - 20; if (l < 0 || u32(fim, l) !== 0x07064b50) throw new Error('zip64 sem localizador');
+    const r = await fatia(u64(fim, l + 8), u64(fim, l + 8) + 56); if (u32(r, 0) !== 0x06064b50) throw new Error('zip64 sem índice');
+    n = u64(r, 32); cdTam = u64(r, 40); cdIni = u64(r, 48);
+  }
+  if (cdTam > 64*1024*1024) throw new Error('índice grande demais');
+  const cd = await fatia(cdIni, cdIni + cdTam), ents = [], dec = new TextDecoder(), dec437 = new TextDecoder('latin1');
+  for (let p = 0, k = 0; k < n && p + 46 <= cd.length && u32(cd, p) === 0x02014b50; k++){
+    const fl = u16(cd, p + 8), met = u16(cd, p + 10), nl = u16(cd, p + 28), xl = u16(cd, p + 30), cl = u16(cd, p + 32);
+    let comp = u32(cd, p + 20), tam = u32(cd, p + 24), loc = u32(cd, p + 42);
+    const nome = (fl & 0x800 ? dec : dec437).decode(cd.subarray(p + 46, p + 46 + nl));
+    for (let x = p + 46 + nl, fx = x + xl; x + 4 <= fx; ){ const id = u16(cd, x), sz = u16(cd, x + 2); if (id === 1){ let q = x + 4; if (tam === 0xFFFFFFFF){ tam = u64(cd, q); q += 8; } if (comp === 0xFFFFFFFF){ comp = u64(cd, q); q += 8; } if (loc === 0xFFFFFFFF) loc = u64(cd, q); } x += 4 + sz; }
+    ents.push({nome, met, comp, tam, loc}); p += 46 + nl + xl + cl;
+  }
+  const dados = async z => { const h = await fatia(z.loc, z.loc + 30); if (u32(h, 0) !== 0x04034b50) throw new Error('arquivo interno');
+    const ini = z.loc + 30 + u16(h, 26) + u16(h, 28), b = await fatia(ini, ini + z.comp);
+    if (z.met === 0) return b;
+    if (z.met !== 8 || typeof DecompressionStream === 'undefined') throw Object.assign(new Error('sem_descompressao'), {semDec: true});
+    return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); };
+  const txts = ents.filter(z => /\.txt$/i.test(z.nome) && !/(^|\/)__MACOSX\//.test(z.nome) && z.tam < 300*1024*1024);
+  const ent = txts.find(z => /^(?:.*\/)?(?:_chat|Conversa do WhatsApp|WhatsApp Chat|Chat de WhatsApp)/i.test(z.nome)) || txts.sort((a, b) => b.tam - a.tam)[0];
+  if (!ent) return {semConversa: true, midias: ents.length};
+  const u8 = await dados(ent), bom16 = (u8[0] === 0xFF && u8[1] === 0xFE) || (u8[0] === 0xFE && u8[1] === 0xFF);
+  const text = new TextDecoder(bom16 ? (u8[0] === 0xFF ? 'utf-16le' : 'utf-16be') : 'utf-8').decode(u8);
+  // duração dos áudios: só dos que estão guardados sem compressão, lendo o finalzinho de cada um
+  const dur = {}, auds = ents.filter(z => /\.(?:opus|ogg)$/i.test(z.nome) && z.met === 0).slice(0, 3000);
+  for (const z of auds){ try { const h = await fatia(z.loc, z.loc + 30), ini = z.loc + 30 + u16(h, 26) + u16(h, 28), t = Math.min(z.comp, 8192), b = await fatia(ini + z.comp - t, ini + z.comp);
+    for (let i = b.length - 27; i >= 0; i--) if (b[i] === 0x4F && b[i+1] === 0x67 && b[i+2] === 0x67 && b[i+3] === 0x53){ let g = 0; for (let j = 7; j >= 0; j--) g = g*256 + b[i+6+j]; if (g > 0 && g < 48000*3600) dur[z.nome.split('/').pop()] = g/48000; break; } } catch {} }
+  return {text, nome: ent.nome, dur, midias: ents.length - 1};
+}
 async function readFile(f){
   DUR = {}; state.grupo = nomeDoArquivo(f.name);
   const err = $('#err');
   try{
     let text;
+    // .zip grande (exportado com mídia): lê só a conversa, sem carregar fotos e vídeos
+    if (f.size > ZIP_GRANDE){
+      const cab = new Uint8Array(await f.slice(0, 4).arrayBuffer().catch(() => new ArrayBuffer(0)));
+      if (cab[0] === 0x50 && cab[1] === 0x4B){
+        let z; try { z = await lerZipLeve(f); }
+        catch (e) { throw Object.assign(new Error('Esse arquivo foi exportado com as fotos e os vídeos e ficou pesado demais para o celular. No WhatsApp, exporte de novo escolhendo Sem mídia: fica bem menor e abre na hora.'), {amigavel: true, comMidia: true}); }
+        if (z.semConversa) throw Object.assign(new Error('Esse .zip não tem a conversa dentro. Use o arquivo que o WhatsApp gera em Exportar conversa (escolhendo Sem mídia).'), {amigavel: true});
+        DUR = z.dur; if (!state.grupo) state.grupo = nomeDoArquivo(z.nome);
+        try { evento('arquivo_com_midia', {tipo: 'zip'}); } catch {}
+        await run(z.text.replace(/^\uFEFF/, ''), false);
+        return;
+      }
+      if (f.size > 300*1024*1024) throw Object.assign(new Error('Esse arquivo é grande demais para ser uma conversa. Exporte de novo no WhatsApp escolhendo Sem mídia.'), {amigavel: true, comMidia: true});
+    }
     let buf = state.arquivo === f && state.bytes;
     if (!buf){
       try { buf = await f.arrayBuffer(); }
@@ -1444,7 +1500,7 @@ async function readFile(f){
     }
     text = text.replace(/^\uFEFF/, '');
     await run(text, false);
-  }catch(e){ evento('upload_erro'); V2.lendo = false; const tipo = e && e.amigavel ? (/zip/.test(e.message) ? 'zip_sem_conversa' : 'nao_abriu') : 'erro_leitura'; v2Ev('ob2_leitura', {resultado: tipo}); if (!document.getElementById('v2Drop')) home(); v2Destrava(); v2ArquivoErrado(f.name, tipo); }
+  }catch(e){ evento('upload_erro'); V2.lendo = false; const tipo = e && e.amigavel ? (e.comMidia ? 'com_midia' : /zip/.test(e.message) ? 'zip_sem_conversa' : 'nao_abriu') : 'erro_leitura'; v2Ev('ob2_leitura', {resultado: tipo}); if (!document.getElementById('v2Drop')) home(); v2Destrava(); v2ArquivoErrado(f.name, tipo); }
 }
 function carregando(titulo){
   { const vb = document.getElementById('voltar'); if (vb) vb.hidden = true; }
