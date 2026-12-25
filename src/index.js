@@ -87,7 +87,7 @@ async function drain(db, env, brand, fetcher = fetch) {
       await db.prepare("UPDATE btw_meta_outbox SET next_try=?,lease=0 WHERE id=?").bind(now + Math.min(36e5, 3e4 * 2 ** Math.min(row.attempts, 7)), row.id).run();
     }
   }
-  await db.prepare("UPDATE btw_meta_outbox SET payload='{}' WHERE created<?").bind(now - 7 * 864e5).run();
+  await db.prepare("UPDATE btw_meta_outbox SET payload='{}' WHERE created<? AND payload<>'{}'").bind(now - 7 * 864e5).run();
   await db.prepare("DELETE FROM btw_meta_consent WHERE created<?").bind(now - 7 * 864e5).run();
 }
 __name(drain, "drain");
